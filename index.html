@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard — mailQIU</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+.inp{width:100%;height:2.25rem;border:1px solid #cbd5e1;border-radius:.5rem;padding:0 .75rem;font-size:.875rem;background:#fff;outline:none}
+.inp:focus{border-color:#1E3E62;box-shadow:0 0 0 3px rgba(30,62,98,.2)}
+textarea.inp{height:5rem;padding:.5rem .75rem}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:.75rem}
+.t th{padding:.75rem 1.25rem;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:#64748b;text-align:left;border-bottom:1px solid #e2e8f0}
+.t td{padding:.75rem 1.25rem;font-size:.875rem;color:#334155;vertical-align:top}
+.t tbody tr{border-bottom:1px solid #f1f5f9}.t tbody tr:hover{background:#f8fafc}
+.lnk{font-size:.75rem;font-weight:600;color:#006A71;margin-right:.75rem;white-space:nowrap}.lnk:hover{text-decoration:underline}
+.lnk.red{color:#e11d48}
+.btn{display:inline-flex;height:2.25rem;align-items:center;border-radius:.5rem;background:#1E3E62;color:#fff;padding:0 .9rem;font-size:.875rem;font-weight:500}
+.btn:hover{background:#16293f}
+.nav{display:flex;width:100%;align-items:center;gap:.75rem;border-radius:.5rem;padding:.6rem .75rem;font-size:.875rem;font-weight:500;color:#cbd5e1;text-align:left}
+.nav:hover{background:rgba(255,255,255,.06);color:#fff}.nav.on{background:#1E3E62;color:#fff}
+</style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800">
+<div class="flex min-h-svh">
+  <div id="ov" class="fixed inset-0 z-30 hidden bg-slate-900/50 lg:hidden"></div>
+  <aside id="side" class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-[#081b33] text-white transition-transform lg:static lg:shrink-0 lg:translate-x-0">
+    <div class="p-6"><p class="text-lg font-bold tracking-tight">mailQIU</p><p class="text-[11px] text-slate-400">e-Arsip &amp; Surat Menyurat</p></div>
+    <nav id="nav" class="flex-1 space-y-1 px-3"></nav>
+    <div class="space-y-2 border-t border-white/10 p-4">
+      <p id="uname" class="text-sm font-semibold"></p>
+      <p id="roledesc" class="text-[11px] leading-snug text-slate-400"></p>
+      <button id="logout" class="block text-sm text-slate-300 hover:text-white">Keluar</button>
+    </div>
+  </aside>
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/80 px-4 backdrop-blur sm:px-6">
+      <button id="menu" class="h-9 w-9 rounded-lg border border-slate-200 lg:hidden" aria-label="Buka menu">☰</button>
+      <h2 id="ptitle" class="text-base font-semibold">Beranda</h2>
+      <div class="ml-auto flex items-center gap-3">
+        <p id="today" class="hidden text-xs text-slate-500 sm:block"></p>
+        <span id="avatar" class="flex h-9 min-w-9 items-center justify-center rounded-full bg-[#1E3E62] px-2 text-xs font-bold text-white"></span>
+      </div>
+    </header>
+    <main id="main" class="mx-auto w-full max-w-6xl flex-1 space-y-6 p-4 sm:p-6 lg:p-8"></main>
+  </div>
+</div>
+
+<div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div id="mback" class="absolute inset-0 bg-slate-900/50"></div>
+  <form id="mform" class="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl" novalidate>
+    <h3 id="mtitle" class="text-lg font-bold"></h3>
+    <div id="mfields" class="mt-4 space-y-3"></div>
+    <div class="mt-5 flex justify-end gap-2">
+      <button type="button" id="mcancel" class="h-9 rounded-lg border border-slate-300 px-4 text-sm">Batal</button>
+      <button type="submit" class="btn">Simpan</button>
+    </div>
+  </form>
+</div>
+<div id="toast" role="status" class="fixed bottom-4 right-4 z-50 hidden max-w-xs rounded-lg border border-[#006A71]/30 bg-white px-4 py-3 text-xs text-[#006A71] shadow-lg"></div>
+
+<div id="login" class="fixed inset-0 z-[60] flex items-center justify-center bg-[#081b33] p-4">
+  <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+    <p class="text-2xl font-bold tracking-tight text-[#081b33]">mailQIU</p>
+    <p class="mt-1 text-sm text-slate-500">Pilih peran untuk masuk. Tidak perlu kata sandi.</p>
+    <div id="lroles" class="mt-5 grid gap-2"></div>
+  </div>
+</div>
+<div id="viewer" class="fixed inset-0 z-[70] hidden flex-col bg-slate-900/85 p-3 sm:p-6">
+  <div class="mb-2 flex items-center justify-between gap-3 text-white"><p id="vtitle" class="truncate text-sm font-semibold"></p>
+    <div class="flex shrink-0 gap-4 text-sm"><a id="vopen" target="_blank" rel="noopener" class="underline">Buka di tab baru</a><a id="vdl" class="underline">Unduh</a><button id="vclose">Tutup ✕</button></div></div>
+  <iframe id="vframe" class="min-h-0 w-full flex-1 rounded-lg bg-white" title="Pembaca PDF"></iframe>
+</div>
+
+<script>
+const KEY = 'mailqiu_v3', RKEY = 'mailqiu_session';
+const ROLES = {
+  sekretaris: ['Sekretaris', 'Menginput & mengunggah surat masuk, mengajukan disposisi awal, mengetik surat keluar.'],
+  pengolah: ['Unit Pengolah', 'Menerima disposisi dan menyelesaikan proses surat masuk.'],
+  pimpinan: ['Pimpinan', 'Mendisposisikan surat masuk, membuat konsep surat keluar, mengoreksi, dan menandatangani.'],
+  arsiparis: ['Arsiparis', 'Menetapkan tahun aktif, tahun inaktif, dan keterangan retensi (musnah / permanen) arsip.']
+};
+const PAGES = { beranda: ['Beranda', '🏠'], masuk: ['Surat Masuk', '📥'], keluar: ['Surat Keluar', '📤'], disposisi: ['Disposisi', '📝'], folder: ['Folder Klasifikasi', '📁'], arsip: ['Arsip & Retensi (JRA)', '🗄️'] };
+const COLORS = { Baru: 'sky', Diajukan: 'violet', Didisposisi: 'amber', Diproses: 'blue', Selesai: 'emerald', Draft: 'slate', 'Perlu Koreksi': 'violet', Revisi: 'rose', Ditandatangani: 'blue', Terkirim: 'emerald', Aktif: 'emerald', Inaktif: 'amber', Permanen: 'blue', 'Siap Musnah': 'rose', Dimusnahkan: 'slate', 'Belum Ditetapkan': 'rose', 'Dinilai Kembali': 'violet' };
+const BG = { sky: 'bg-sky-100 text-sky-700', violet: 'bg-violet-100 text-violet-700', amber: 'bg-amber-100 text-amber-700', blue: 'bg-blue-100 text-blue-700', emerald: 'bg-emerald-100 text-emerald-700', slate: 'bg-slate-100 text-slate-600', rose: 'bg-rose-100 text-rose-700' };
+const ROM = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+
+/* ===== 4 PERAN (klik untuk masuk, tanpa kata sandi) ===== */
+const ACCOUNTS = [
+  { user: 'sekretaris', nama: 'Sekretaris', role: 'sekretaris' },
+  { user: 'pimpinan', nama: 'Pimpinan', role: 'pimpinan' },
+  { user: 'pengolah', nama: 'Unit Pengolah', role: 'pengolah' },
+  { user: 'arsiparis', nama: 'Arsiparis', role: 'arsiparis' }
+];
+const SEED = () => ({ masuk: [], keluar: [], arsip: [], folder: [] });
+
+let S, role = '', me = null, page = 'beranda', filt = { q: '', st: 'Semua', aq: '' };
+S = SEED();
+try { const u = sessionStorage.getItem(RKEY); me = ACCOUNTS.find((a) => a.user === u) || null; role = me ? me.role : ''; } catch (e) {}
+
+/* ===== DATABASE SUPABASE ===== */
+const SB = 'https://poproogdyozrumppfllr.supabase.co';
+const SBKEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBvcHJvb2dkeW96cnVtcHBmbGxyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NDI1NTUsImV4cCI6MjExMjIxODU1NX0.oR10b90LWlep10Yu35FHTqH4fm7_L3FMcQAUnBdj8D8';
+const H = { apikey: SBKEY, Authorization: 'Bearer ' + SBKEY };
+let last = {};
+const KINDS = ['masuk', 'keluar', 'arsip', 'folder'];
+function merge(rows) {
+  const idx = {}; let changed = false;
+  KINDS.forEach((k) => S[k].forEach((o) => (idx[o.id] = o)));
+  rows.forEach((x) => {
+    const o = idx[x.id], j = JSON.stringify(x.data);
+    if (!o) { S[x.kind].push(x.data); last[x.id] = j; changed = true; }
+    else if (last[x.id] !== j && JSON.stringify(o) === last[x.id]) { Object.keys(o).forEach((k) => delete o[k]); Object.assign(o, x.data); last[x.id] = j; changed = true; }
+  });
+  KINDS.forEach((k) => S[k].sort((a, b) => parseInt(b.id.slice(1)) - parseInt(a.id.slice(1))));
+  return changed;
+}
+async function loadAll(quiet) {
+  try {
+    const r = await fetch(`${SB}/rest/v1/records?select=id,kind,data`, { headers: H });
+    if (!r.ok) throw new Error(r.status);
+    return merge(await r.json());
+  } catch (e) { if (!quiet) toast('Tidak bisa terhubung ke database. Periksa anon key dan koneksi internet.'); return false; }
+}
+async function save() {
+  const rows = [];
+  KINDS.forEach((k) => S[k].forEach((o) => { const j = JSON.stringify(o); if (last[o.id] !== j) { rows.push({ id: o.id, kind: k, data: o }); last[o.id] = j; } }));
+  if (!rows.length) return;
+  try {
+    const r = await fetch(`${SB}/rest/v1/records?on_conflict=id`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
+    if (!r.ok) throw new Error(r.status);
+  } catch (e) { rows.forEach((x) => delete last[x.id]); toast('Gagal menyimpan ke database. Perubahan akan dicoba lagi pada aksi berikutnya.'); }
+}
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const badge = (s) => `<span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${BG[COLORS[s] || 'slate']}">${esc(s)}</span>`;
+const toId = (iso) => iso.split('-').reverse().join('/');
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const nextNo = (arr, tp) => { const d = new Date(); return `${String(arr.length + 1).padStart(3, '0')}/${tp}/${ROM[d.getMonth()]}/${d.getFullYear()}`; };
+const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hidden'), 3500); };
+
+function arsipStatus(a) {
+  if (a.dimusnah) return 'Dimusnahkan';
+  if (!a.ket) return 'Belum Ditetapkan';
+  if (a.ket === 'Permanen') return 'Permanen';
+  if (a.ket === 'Dinilai Kembali') return 'Dinilai Kembali';
+  const y = new Date().getFullYear();
+  return y <= a.aktif ? 'Aktif' : y <= a.inaktif ? 'Inaktif' : 'Siap Musnah';
+}
+const bisaMusnah = (a) => a.dimusnah ? 'Sudah dimusnahkan' : a.ket === 'Musnah' ? (arsipStatus(a) === 'Siap Musnah' ? 'Ya, sudah waktunya' : `Ya, setelah ${a.inaktif}`) : a.ket ? 'Tidak' : '—';
+
+/* ---------- PDF di Supabase Storage (bucket "surat") ---------- */
+async function putFile(id, blob) {
+  try {
+    const r = await fetch(`${SB}/storage/v1/object/surat/${id}.pdf`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/pdf', 'x-upsert': 'true' }, body: blob });
+    if (!r.ok) throw new Error(r.status);
+  } catch (e) { toast('Gagal mengunggah PDF ke database.'); }
+}
+async function getFile(id) {
+  try { const r = await fetch(`${SB}/storage/v1/object/public/surat/${id}.pdf`); return r.ok ? new Blob([await r.blob()], { type: 'application/pdf' }) : null; } catch (e) { return null; }
+}
+const folderName = (id) => (S.folder.find((f) => f.id === id) || {}).nama || '';
+const baca = (r) => r.file ? `<button class="lnk" data-a="baca" data-id="${r.id}">📄 Baca</button>` : '';
+const bacaArsip = (a) => (S.masuk.find((m) => m.id === a.src) || {}).file ? `<button class="lnk" data-a="baca" data-id="${a.src}">📄 Baca</button>` : '';
+async function bukaFile(id) {
+  const b = await getFile(id);
+  if (!b) return toast('Berkas PDF tidak ditemukan di database.');
+  const r = S.masuk.find((x) => x.id === id) || S.keluar.find((x) => x.id === id), u = URL.createObjectURL(b);
+  $('vtitle').textContent = r ? `${r.no} — ${r.perihal}` : 'Berkas'; $('vframe').src = u; $('vopen').href = u; $('vdl').href = u; $('vdl').download = (r && r.file) || 'surat.pdf';
+  $('viewer').classList.remove('hidden'); $('viewer').classList.add('flex');
+}
+$('vclose').onclick = () => { $('viewer').classList.add('hidden'); $('viewer').classList.remove('flex'); $('vframe').src = 'about:blank'; };
+
+/* ---------- Pilih peran ---------- */
+$('lroles').innerHTML = ACCOUNTS.map((a) => `<button data-login="${a.user}" class="rounded-lg border border-slate-200 p-3 text-left hover:border-[#1E3E62] hover:bg-slate-50"><p class="text-sm font-semibold">${a.nama}</p><p class="text-xs text-slate-500">${ROLES[a.role][1]}</p></button>`).join('');
+const showLogin = () => { $('login').classList.remove('hidden'); $('login').classList.add('flex'); };
+$('lroles').onclick = (e) => {
+  const b = e.target.closest('[data-login]'); if (!b) return;
+  me = ACCOUNTS.find((a) => a.user === b.dataset.login); role = me.role; page = 'beranda';
+  try { sessionStorage.setItem(RKEY, me.user); } catch (x) {}
+  $('login').classList.add('hidden'); $('login').classList.remove('flex'); render();
+};
+$('logout').onclick = () => { me = null; role = ''; try { sessionStorage.removeItem(RKEY); } catch (x) {} showLogin(); };
+
+/* ---------- Modal generik ---------- */
+let onSubmit = null, mFields = [];
+function openModal(title, fields, fn) {
+  mFields = fields; onSubmit = fn; $('mtitle').textContent = title;
+  $('mfields').innerHTML = fields.map((f) => {
+    const id = 'f-' + f.id, v = esc(f.value ?? '');
+    const el = f.type === 'select' ? `<select id="${id}" class="inp">${f.options.map((o) => `<option ${o === f.value ? 'selected' : ''}>${o}</option>`).join('')}</select>`
+      : f.type === 'textarea' ? `<textarea id="${id}" class="inp">${v}</textarea>`
+      : `<input id="${id}" type="${f.type || 'text'}" value="${v}" placeholder="${esc(f.ph || '')}" class="inp" ${f.type === 'file' ? 'accept=".pdf,application/pdf"' : ''}>`;
+    return `<div class="space-y-1"><label for="${id}" class="text-sm font-medium">${f.label}</label>${el}</div>`;
+  }).join('');
+  $('modal').classList.remove('hidden'); $('modal').classList.add('flex');
+  const first = $('mfields').querySelector('input,select,textarea'); if (first) first.focus();
+}
+const closeModal = () => { $('modal').classList.add('hidden'); $('modal').classList.remove('flex'); };
+$('mcancel').onclick = closeModal; $('mback').onclick = closeModal;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+$('mform').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = {};
+  for (const f of mFields) {
+    const el = $('f-' + f.id);
+    v[f.id] = f.type === 'file' ? (el.files[0] || null) : el.value.trim();
+    if (f.req && !v[f.id]) { toast(`Lengkapi "${f.label}" terlebih dahulu.`); return; }
+    if (f.type === 'file' && v[f.id] && v[f.id].type !== 'application/pdf') { toast('Berkas harus berformat PDF.'); return; }
+  }
+  if (onSubmit(v) !== false) { closeModal(); save(); render(); }
+});
+
+/* ---------- Aksi per peran ---------- */
+function actMasuk(r) {
+  const b = [];
+  if (role === 'sekretaris' && r.status === 'Baru') b.push(['ajukan', 'Ajukan disposisi']);
+  if (role === 'pimpinan' && r.status === 'Diajukan') b.push(['dispo', 'Disposisikan']);
+  if (role === 'pengolah' && r.disp && r.disp.ke === me.nama && r.status === 'Didisposisi') b.push(['proses', 'Mulai proses']);
+  if (role === 'pengolah' && r.disp && r.disp.ke === me.nama && r.status === 'Diproses') b.push(['selesai', 'Selesaikan']);
+  if (role === 'pengolah' && r.disp && r.disp.ke === me.nama) b.push(['klas', r.folder ? 'Pindah folder' : 'Klasifikasi']);
+  return baca(r) + b.map(([a, l]) => `<button class="lnk" data-a="${a}" data-id="${r.id}">${l}</button>`).join('') || '<span class="text-xs text-slate-400">—</span>';
+}
+function actKeluar(r) {
+  const b = [];
+  if (role === 'sekretaris' && ['Draft', 'Revisi'].includes(r.status)) b.push(['ajukanK', 'Ajukan ke pimpinan']);
+  if (role === 'pimpinan' && ['Draft', 'Perlu Koreksi'].includes(r.status)) b.push(['revisi', 'Minta revisi'], ['ttd', 'Tandatangani']);
+  if (role === 'sekretaris' && r.status === 'Ditandatangani') b.push(['kirim', 'Tandai terkirim']);
+  return baca(r) + b.map(([a, l]) => `<button class="lnk" data-a="${a}" data-id="${r.id}">${l}</button>`).join('') || '<span class="text-xs text-slate-400">—</span>';
+}
+function actArsip(a) {
+  if (role !== 'arsiparis') return '<span class="text-xs text-slate-400">Hanya Arsiparis</span>';
+  if (a.dimusnah) return '<span class="text-xs text-slate-400">—</span>';
+  let h = `<button class="lnk" data-a="retensi" data-id="${a.id}">Atur retensi</button>`;
+  if (arsipStatus(a) === 'Siap Musnah') h += `<button class="lnk red" data-a="musnah" data-id="${a.id}">Musnahkan</button>`;
+  return h;
+}
+
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-goto]'); if (g) return go(g.dataset.goto);
+  const ad = e.target.closest('[data-add]'); if (ad) return addSurat(ad.dataset.add);
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const id = el.dataset.id, a = el.dataset.a;
+  if (a === 'baca') return bukaFile(id);
+  const m = S.masuk.find((x) => x.id === id), k = S.keluar.find((x) => x.id === id), ar = S.arsip.find((x) => x.id === id);
+  if (a === 'folderBaru') {
+    return openModal('Folder Baru', [
+      { id: 'nama', label: 'Nama folder', ph: 'mis. Undangan & Koordinasi', req: 1 },
+      { id: 'kode', label: 'Kode klasifikasi', ph: 'mis. P.30' },
+      { id: 'cat', label: 'Keterangan', type: 'textarea' }
+    ], (v) => {
+      if (S.folder.some((f) => f.nama.toLowerCase() === v.nama.toLowerCase())) { toast('Nama folder sudah ada.'); return false; }
+      S.folder.push({ id: 'f' + Date.now(), nama: v.nama, kode: v.kode, cat: v.cat }); toast('Folder dibuat.');
+    });
+  }
+  if (a === 'klas') {
+    if (!S.folder.length) return toast('Buat folder dulu di menu Folder Klasifikasi.');
+    const cur = S.folder.find((f) => f.id === m.folder);
+    return openModal('Klasifikasikan: ' + m.no, [{ id: 'fo', label: 'Masukkan ke folder', type: 'select', options: S.folder.map((f) => f.nama), value: cur && cur.nama }], (v) => {
+      const f = S.folder.find((x) => x.nama === v.fo); m.folder = f.id; if (f.kode) m.kode = f.kode; toast(`Surat dimasukkan ke folder "${f.nama}".`);
+    });
+  }
+  if (a === 'ajukan') { m.status = 'Diajukan'; toast('Disposisi awal diajukan ke Pimpinan.'); }
+  else if (a === 'dispo') {
+    return openModal('Disposisi: ' + m.no, [
+      { id: 'ke', label: 'Diteruskan kepada', type: 'select', options: ACCOUNTS.filter((a) => a.role === 'pengolah').map((a) => a.nama) },
+      { id: 'instruksi', label: 'Instruksi', type: 'textarea', req: 1 },
+      { id: 'tenggat', label: 'Tenggat', type: 'date', value: todayIso(), req: 1 }
+    ], (v) => { m.disp = { dari: 'Pimpinan', ke: v.ke, instruksi: v.instruksi, tenggat: toId(v.tenggat) }; m.status = 'Didisposisi'; toast('Surat didisposisikan.'); });
+  }
+  else if (a === 'proses') { m.status = 'Diproses'; toast('Surat sedang diproses.'); }
+  else if (a === 'selesai') {
+    if (!m.folder) return toast('Klasifikasikan surat ke folder dulu sebelum menyelesaikan.');
+    m.status = 'Selesai';
+    if (!S.arsip.some((x) => x.src === m.id)) S.arsip.push({ id: 'a' + Date.now(), kode: m.kode, uraian: `${m.perihal} (${m.no})`, aktif: '', inaktif: '', ket: '', cat: '', src: m.id, folder: folderName(m.folder) });
+    toast('Surat selesai dan diteruskan ke Arsiparis untuk penetapan retensi.');
+  }
+  else if (a === 'ajukanK') { k.status = 'Perlu Koreksi'; toast('Surat keluar diajukan ke Pimpinan.'); }
+  else if (a === 'revisi') {
+    return openModal('Minta revisi', [{ id: 'cat', label: 'Catatan koreksi', type: 'textarea', req: 1 }], (v) => { k.status = 'Revisi'; k.cat = v.cat; toast('Dikembalikan ke Sekretaris untuk direvisi.'); });
+  }
+  else if (a === 'ttd') { k.status = 'Ditandatangani'; k.cat = ''; toast('Surat keluar ditandatangani.'); }
+  else if (a === 'kirim') { k.status = 'Terkirim'; toast('Surat keluar ditandai terkirim.'); }
+  else if (a === 'retensi') {
+    return openModal('Atur retensi: ' + ar.kode, [
+      { id: 'ket', label: 'Keterangan retensi', type: 'select', options: ['Musnah', 'Permanen', 'Dinilai Kembali'], value: ar.ket || 'Musnah' },
+      { id: 'aktif', label: 'Tahun aktif (sampai)', type: 'number', value: ar.aktif || new Date().getFullYear() + 2, req: 1 },
+      { id: 'inaktif', label: 'Tahun inaktif (sampai)', type: 'number', value: ar.inaktif || new Date().getFullYear() + 7 },
+      { id: 'cat', label: 'Catatan', type: 'textarea', value: ar.cat }
+    ], (v) => {
+      if (v.ket === 'Musnah' && (!v.inaktif || +v.inaktif < +v.aktif)) { toast('Tahun inaktif harus sama atau setelah tahun aktif.'); return false; }
+      Object.assign(ar, { ket: v.ket, aktif: +v.aktif, inaktif: v.ket === 'Permanen' ? '' : +v.inaktif || '', cat: v.cat });
+      toast(v.ket === 'Musnah' ? 'Retensi disimpan: arsip dapat dimusnahkan setelah masa inaktif.' : 'Retensi disimpan: arsip tidak dimusnahkan.');
+    });
+  }
+  else if (a === 'musnah') { if (!confirm('Musnahkan arsip ini? Pastikan berita acara pemusnahan sudah disiapkan.')) return; ar.dimusnah = true; toast('Arsip ditandai dimusnahkan.'); }
+  save(); render();
+});
+
+function addSurat(t) {
+  if (t === 'masuk') {
+    if (role !== 'sekretaris') return toast('Hanya Sekretaris yang dapat menginput surat masuk.');
+    openModal('Tambah Surat Masuk', [
+      { id: 'tgl', label: 'Tanggal', type: 'date', value: todayIso(), req: 1 },
+      { id: 'asal', label: 'Asal surat', ph: 'mis. Dinas Pendidikan Kota', req: 1 },
+      { id: 'perihal', label: 'Perihal', req: 1 },
+      { id: 'kode', label: 'Kode klasifikasi', ph: 'mis. P.30' },
+      { id: 'file', label: 'Unggah surat (PDF)', type: 'file', req: 1 }
+    ], (v) => { const id = 'm' + Date.now(); putFile(id, v.file); S.masuk.unshift({ id, no: nextNo(S.masuk, 'SM'), tgl: toId(v.tgl), asal: v.asal, perihal: v.perihal, kode: v.kode || '—', status: 'Baru', file: v.file.name, disp: null }); toast('Surat masuk ditambahkan.'); });
+  } else {
+    if (!['sekretaris', 'pimpinan'].includes(role)) return toast('Hanya Sekretaris atau Pimpinan yang dapat membuat surat keluar.');
+    openModal(role === 'pimpinan' ? 'Buat Konsep Surat Keluar' : 'Ketik Surat Keluar', [
+      { id: 'tgl', label: 'Tanggal', type: 'date', value: todayIso(), req: 1 },
+      { id: 'tujuan', label: 'Tujuan surat', req: 1 },
+      { id: 'perihal', label: 'Perihal', req: 1 },
+      { id: 'file', label: 'Berkas konsep surat (PDF, opsional)', type: 'file' }
+    ], (v) => { const id = 'k' + Date.now(); if (v.file) putFile(id, v.file); S.keluar.unshift({ id, no: nextNo(S.keluar, 'SK'), tgl: toId(v.tgl), tujuan: v.tujuan, perihal: v.perihal, status: 'Draft', cat: '', file: v.file ? v.file.name : '' }); toast('Surat keluar disimpan sebagai draft.'); });
+  }
+}
+
+/* ---------- Tampilan ---------- */
+function go(p) { page = p; filt = { q: '', st: 'Semua', aq: '' }; $('side').classList.add('-translate-x-full'); $('ov').classList.add('hidden'); render(); window.scrollTo(0, 0); }
+const head = (t, d, btn) => `<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h1 class="text-2xl font-bold tracking-tight">${t}</h1><p class="mt-1 text-sm text-slate-500">${d}</p></div>${btn || ''}</div>`;
+const addBtn = (t, l) => `<button class="btn" data-add="${t}">+ ${l}</button>`;
+const tbl = (cols, rows, w) => `<div class="card overflow-x-auto"><table class="t w-full" style="min-width:${w}px"><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${cols.length}" class="!py-8 text-center text-slate-500">Belum ada data.</td></tr>`}</tbody></table></div>`;
+
+function todo() {
+  return role === 'sekretaris' ? S.masuk.filter((r) => r.status === 'Baru').length + S.keluar.filter((r) => ['Revisi', 'Ditandatangani'].includes(r.status)).length
+    : role === 'pimpinan' ? S.masuk.filter((r) => r.status === 'Diajukan').length + S.keluar.filter((r) => ['Draft', 'Perlu Koreksi'].includes(r.status)).length
+    : role === 'pengolah' ? S.masuk.filter((r) => r.disp && r.disp.ke === me.nama && ['Didisposisi', 'Diproses'].includes(r.status)).length
+    : S.arsip.filter((a) => ['Belum Ditetapkan', 'Siap Musnah'].includes(arsipStatus(a))).length;
+}
+
+const views = {
+  beranda() {
+    const aktif = S.masuk.filter((r) => ['Didisposisi', 'Diproses'].includes(r.status)).length;
+    const st = [['Surat Masuk', S.masuk.length], ['Surat Keluar', S.keluar.length], ['Disposisi Aktif', aktif], ['Berkas Arsip', S.arsip.filter((a) => !a.dimusnah).length]];
+    return head(`Selamat datang, ${me.nama}`, `${ROLES[role][0]}: ${ROLES[role][1]}`) +
+      `<div class="card flex items-center justify-between border-[#006A71]/30 bg-[#006A71]/5 p-4"><p class="text-sm"><b>${todo()}</b> item menunggu tindakan Anda.</p><button class="lnk !mr-0" data-goto="${role === 'arsiparis' ? 'arsip' : role === 'pengolah' ? 'disposisi' : 'masuk'}">Buka</button></div>` +
+      `<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">${st.map(([l, n]) => `<div class="card p-5"><p class="text-xs font-semibold text-slate-500">${l}</p><p class="mt-2 text-3xl font-bold">${n}</p></div>`).join('')}</div>` +
+      `<h3 class="text-sm font-semibold">Surat masuk terbaru</h3>` + tbl(['No. Agenda', 'Asal', 'Perihal', 'Status'], S.masuk.slice(0, 4).map((r) => `<tr><td class="font-mono text-xs font-semibold">${r.no}</td><td>${esc(r.asal)}</td><td>${esc(r.perihal)}</td><td>${badge(r.status)}</td></tr>`).join(''), 560) +
+      `<p class="text-xs text-slate-400">Data dan PDF tersimpan di database dan dipakai bersama semua peran.</p>`;
+  },
+  masuk() {
+    const q = filt.q.toLowerCase();
+    const rows = S.masuk.filter((r) => (filt.st === 'Semua' || r.status === filt.st) && (!q || `${r.no} ${r.asal} ${r.perihal} ${r.kode}`.toLowerCase().includes(q)));
+    return head('Surat Masuk', 'Register surat masuk dengan penomoran agenda otomatis.', role === 'sekretaris' ? addBtn('masuk', 'Tambah Surat Masuk') : '') +
+      `<div class="flex flex-col gap-3 sm:flex-row"><input id="q" class="inp flex-1" placeholder="Cari no. agenda, asal, atau perihal…" value="${esc(filt.q)}"><select id="st" class="inp sm:w-44">${['Semua', 'Baru', 'Diajukan', 'Didisposisi', 'Diproses', 'Selesai'].map((o) => `<option ${o === filt.st ? 'selected' : ''}>${o}</option>`).join('')}</select></div>` +
+      tbl(['No. Agenda', 'Tanggal', 'Asal', 'Perihal', 'Kode', 'Berkas', 'Status', 'Aksi'], rows.map((r) => `<tr><td class="font-mono text-xs font-semibold">${r.no}</td><td class="whitespace-nowrap">${r.tgl}</td><td>${esc(r.asal)}</td><td>${esc(r.perihal)}${r.folder ? `<p class="mt-1 text-xs text-slate-500">📁 ${esc(folderName(r.folder))}</p>` : ''}</td><td class="font-mono text-xs">${esc(r.kode)}</td><td class="text-xs">${r.file ? '📎 ' + esc(r.file) : '—'}</td><td>${badge(r.status)}</td><td>${actMasuk(r)}</td></tr>`).join(''), 900);
+  },
+  keluar() {
+    return head('Surat Keluar', 'Alur: Sekretaris mengetik → Pimpinan mengoreksi &amp; menandatangani → dikirim.', ['sekretaris', 'pimpinan'].includes(role) ? addBtn('keluar', role === 'pimpinan' ? 'Buat Konsep' : 'Ketik Surat Keluar') : '') +
+      tbl(['No. Agenda', 'Tanggal', 'Tujuan', 'Perihal', 'Status', 'Aksi'], S.keluar.map((r) => `<tr><td class="font-mono text-xs font-semibold">${r.no}</td><td class="whitespace-nowrap">${r.tgl}</td><td>${esc(r.tujuan)}</td><td>${esc(r.perihal)}${r.cat ? `<p class="mt-1 text-xs text-rose-600">Koreksi: ${esc(r.cat)}</p>` : ''}</td><td>${badge(r.status)}</td><td>${actKeluar(r)}</td></tr>`).join(''), 760);
+  },
+  disposisi() {
+    const list = S.masuk.filter((r) => r.disp || r.status === 'Diajukan');
+    return head('Lembar Disposisi', 'Instruksi pimpinan yang diteruskan ke unit pengolah beserta tenggat.') +
+      `<div class="grid gap-4 xl:grid-cols-2">${list.map((r) => `<article class="card p-5"><div class="flex justify-between gap-3"><div><p class="font-mono text-xs font-semibold">${r.no}</p><p class="mt-0.5 text-sm">${esc(r.perihal)}</p></div>${badge(r.status)}</div>` +
+        (r.disp ? `<p class="mt-3 text-xs"><b>${esc(r.disp.dari)}</b> → <b>${esc(r.disp.ke)}</b></p><p class="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">“${esc(r.disp.instruksi)}”</p><p class="mt-2 text-xs text-slate-500">Tenggat: ${r.disp.tenggat}</p>` : '<p class="mt-3 text-xs text-slate-500">Menunggu disposisi Pimpinan.</p>') +
+        `<div class="mt-3">${actMasuk(r)}</div></article>`).join('') || '<p class="text-sm text-slate-500">Belum ada disposisi.</p>'}</div>`;
+  },
+  folder() {
+    const groups = [...S.folder.map((f) => [f, S.masuk.filter((m) => m.folder === f.id)]), [{ id: '', nama: 'Belum diklasifikasi', cat: 'Surat yang sudah didisposisi tetapi belum dimasukkan ke folder.' }, S.masuk.filter((m) => !m.folder && m.disp)]];
+    return head('Folder Klasifikasi', 'Unit Pengolah membaca isi surat, lalu mengelompokkannya ke folder sesuai kode klasifikasi.', role === 'pengolah' ? '<button class="btn" data-a="folderBaru">+ Folder Baru</button>' : '') +
+      `<div class="grid gap-4 xl:grid-cols-2">${groups.map(([f, list]) => `<section class="card p-5"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">📁 ${esc(f.nama)}${f.kode ? ` <span class="font-mono text-xs text-slate-500">(${esc(f.kode)})</span>` : ''}</p><span class="text-xs text-slate-500">${list.length} surat</span></div>${f.cat ? `<p class="mt-1 text-xs text-slate-500">${esc(f.cat)}</p>` : ''}<ul class="mt-3 divide-y divide-slate-100">${list.map((m) => `<li class="flex items-center justify-between gap-3 py-2"><div class="min-w-0"><p class="font-mono text-xs font-semibold">${m.no}</p><p class="truncate text-xs text-slate-600">${esc(m.perihal)}</p></div><div class="shrink-0 text-right">${actMasuk(m)}</div></li>`).join('') || '<li class="py-3 text-xs text-slate-400">Belum ada surat.</li>'}</ul></section>`).join('')}</div>`;
+  },
+  arsip() {
+    const q = filt.aq.toLowerCase();
+    const rows = S.arsip.filter((a) => !q || `${a.kode} ${a.uraian}`.toLowerCase().includes(q));
+    return head('Arsip & Retensi (JRA)', role === 'arsiparis' ? 'Tetapkan tahun aktif, tahun inaktif, dan keterangan retensi: apakah arsip dapat dimusnahkan.' : 'Jadwal retensi arsip. Penetapan retensi hanya dapat dilakukan Arsiparis.') +
+      `<input id="aq" class="inp max-w-sm" placeholder="Cari kode atau uraian…" value="${esc(filt.aq)}">` +
+      tbl(['Kode', 'Uraian', 'Aktif s.d.', 'Inaktif s.d.', 'Keterangan', 'Dapat dimusnahkan?', 'Status', 'Aksi'], rows.map((a) => `<tr><td class="font-mono text-xs font-semibold">${esc(a.kode)}</td><td>${esc(a.uraian)}${a.folder ? `<p class="mt-1 text-xs text-slate-500">📁 ${esc(a.folder)}</p>` : ''}${a.cat ? `<p class="mt-1 text-xs text-slate-500">${esc(a.cat)}</p>` : ''}</td><td>${a.aktif || '—'}</td><td>${a.inaktif || '—'}</td><td>${a.ket || '—'}</td><td class="text-xs">${bisaMusnah(a)}</td><td>${badge(arsipStatus(a))}</td><td>${bacaArsip(a)}${actArsip(a)}</td></tr>`).join(''), 980);
+  }
+};
+
+function render() {
+  if (!me) return;
+  $('nav').innerHTML = Object.entries(PAGES).map(([k, [t, i]]) => `<button class="nav ${k === page ? 'on' : ''}" data-goto="${k}"><span>${i}</span>${t}${k === 'disposisi' ? `<span class="ml-auto rounded-full bg-[#006A71] px-2 text-[10px]">${S.masuk.filter((r) => ['Didisposisi', 'Diproses'].includes(r.status)).length}</span>` : ''}</button>`).join('');
+  $('ptitle').textContent = PAGES[page][0];
+  $('uname').textContent = me.nama; $('roledesc').textContent = ROLES[role][0] + ': ' + ROLES[role][1];
+  $('avatar').textContent = me.nama.slice(0, 2).toUpperCase();
+  $('main').innerHTML = views[page]();
+  const q = $('q'), st = $('st'), aq = $('aq'), imp = $('imp');
+  const keep = (el, fn) => { el.oninput = el.onchange = () => { fn(); const p = el.selectionStart; render(); const n = $(el.id); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} }; };
+  if (q) keep(q, () => (filt.q = q.value));
+  if (st) st.onchange = () => { filt.st = st.value; render(); };
+  if (aq) keep(aq, () => (filt.aq = aq.value));
+}
+
+$('menu').onclick = () => { $('side').classList.remove('-translate-x-full'); $('ov').classList.remove('hidden'); };
+$('ov').onclick = () => { $('side').classList.add('-translate-x-full'); $('ov').classList.add('hidden'); };
+$('today').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+if (me) { $('login').classList.add('hidden'); $('login').classList.remove('flex'); }
+render();
+loadAll().then(render);
+setInterval(() => { if (me && document.visibilityState === 'visible' && $('modal').classList.contains('hidden') && $('viewer').classList.contains('hidden')) loadAll(true).then((c) => c && render()); }, 6000);
+</script>
+</body>
+</html>
